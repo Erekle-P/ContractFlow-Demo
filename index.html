@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="ContractFlow: a fictional, interactive contract workflow portfolio demo.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>ContractFlow | Interactive demo</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="brand"><span class="brand-icon" aria-hidden="true">CF</span><span>ContractFlow<small>LEGAL OPERATIONS</small></span></div>
+    <span class="badge badge-demo">Interactive demo · Fictional data</span>
+  </header>
+  <main id="main">
+    <div class="intro">
+      <div><p class="eyebrow">WORKSPACE / CONTRACTS</p><h1>Contract overview</h1><p class="muted">A single view of incoming agreements, reviews and critical dates.</p></div>
+      <button class="primary" id="new-button" type="button">+ New mock contract</button>
+    </div>
+    <aside class="notice"><strong>Portfolio simulation</strong><span>AI-assisted browser-only demo. No customer information, live integrations, legal advice or private implementation is included. Don't enter real or sensitive information.</span></aside>
+    <div class="metrics" aria-label="Contract summary" id="metrics"></div>
+    <div class="workspace">
+      <section class="panel queue" aria-labelledby="queue-title">
+        <div class="section-head"><div><h2 id="queue-title">Contract queue</h2><p class="muted" id="count"></p></div><button class="secondary" type="button" id="reset">Reset demo</button></div>
+        <div class="filters">
+          <label>Search<input id="query" type="search" placeholder="Title or counterparty"></label>
+          <label>Stage<select id="stage-filter"><option value="">All stages</option><option>Draft</option><option>Review</option><option>Approved</option><option>Executed</option></select></label>
+          <label>Deadline<select id="deadline-filter"><option value="">All deadlines</option><option value="overdue">Overdue</option><option value="soon">Within 7 days</option></select></label>
+        </div>
+        <div class="table-wrap">
+          <table><caption class="sr-only">Fictional contract queue, ordered by deadline</caption>
+          <thead><tr><th scope="col">Agreement</th><th scope="col">Stage</th><th scope="col">Due</th></tr></thead>
+          <tbody id="rows"></tbody></table>
+        </div>
+      </section>
+      <section class="panel detail" id="detail" aria-labelledby="detail-title"></section>
+    </div>
+    <p class="footer">All records are invented, and changes are stored only in this browser. No API calls or backend service. Clear local data with Reset demo.</p>
+  </main>
+  <dialog id="intake" aria-labelledby="intake-title">
+    <form id="intake-form">
+      <h2 id="intake-title">New mock contract</h2>
+      <p class="muted">Use fictional organizations and agreement names only.</p>
+      <label>Agreement title<input required name="title" maxlength="80" placeholder="Example Services Agreement"></label>
+      <label>Fictional counterparty<input required name="party" maxlength="60" placeholder="Example Company"></label>
+      <label>Due date<input required type="date" name="due"></label>
+      <p class="validation" role="alert" id="validation"></p>
+      <div class="dialog-actions"><button class="secondary" type="button" id="cancel">Cancel</button><button class="primary" type="submit">Create mock contract</button></div>
+    </form>
+  </dialog>
+  <p class="sr-only" role="status" aria-live="polite" id="status"></p>
+</body>
+</html>
