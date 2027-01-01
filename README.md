@@ -24,7 +24,7 @@ From this repository's root:
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open http://127.0.0.1:8000. A static server is necessary for JavaScript modules; opening the HTML with a file URL is not supported. Stop the server with Ctrl+C.
+Open http://127.0.0.1:8000. The HTML and JavaScript module references use a shared release version query to avoid mixing cached assets after a static-site deployment. Bump that version together when shipping a new UI release. A static server is necessary for JavaScript modules; opening the HTML with a file URL is not supported. Stop the server with Ctrl+C.
 
 Run model tests (Node.js 20 or later):
 

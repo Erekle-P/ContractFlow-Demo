@@ -1,4 +1,4 @@
-import { STAGES, dayAt, seed, deadlineInfo, triageCounts, filterRecords, summary, createRecord, advance, canEdit, editMetadata, readStoredRecords, loadRecords, storeRecords, STORAGE_KEY } from './model.js';
+import { STAGES, dayAt, seed, deadlineInfo, triageCounts, filterRecords, summary, createRecord, advance, canEdit, editMetadata, readStoredRecords, loadRecords, storeRecords, STORAGE_KEY } from './model.js?v=20270101-triage';
 const $=id=>document.getElementById(id);
 function el(tag, text, className) {
   const node=document.createElement(tag);

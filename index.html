@@ -6,8 +6,8 @@
   <meta name="description" content="ContractFlow: a fictional, interactive contract workflow portfolio demo.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>ContractFlow | Interactive demo</title>
-  <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./app.js"></script>
+  <link rel="stylesheet" href="./styles.css?v=20270101-triage">
+  <script type="module" src="./app.js?v=20270101-triage"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -32,11 +32,11 @@
           </div>
           <p class="muted triage-help" id="triage-help">Choose a bucket to filter the queue. Counts include all fictional agreements; dates use your browser's local calendar.</p>
           <div class="triage-grid" role="group" aria-labelledby="triage-title" aria-describedby="triage-help">
-            <button class="triage-card triage-overdue" type="button" data-deadline="overdue" aria-pressed="false" aria-controls="rows"><span>Overdue</span><strong>0</strong><small>Past due</small></button>
-            <button class="triage-card triage-today" type="button" data-deadline="today" aria-pressed="false" aria-controls="rows"><span>Due today</span><strong>0</strong><small>Today</small></button>
-            <button class="triage-card triage-soon" type="button" data-deadline="soon" aria-pressed="false" aria-controls="rows"><span>Due soon</span><strong>0</strong><small>1–7 days</small></button>
-            <button class="triage-card triage-scheduled" type="button" data-deadline="scheduled" aria-pressed="false" aria-controls="rows"><span>Scheduled</span><strong>0</strong><small>8+ days</small></button>
-            <button class="triage-card triage-complete" type="button" data-deadline="complete" aria-pressed="false" aria-controls="rows"><span>Complete</span><strong>0</strong><small>Executed</small></button>
+            <button class="triage-card triage-overdue" type="button" data-deadline="overdue" aria-pressed="false" aria-controls="rows"><span>Overdue</span><strong>—</strong><small>Past due</small></button>
+            <button class="triage-card triage-today" type="button" data-deadline="today" aria-pressed="false" aria-controls="rows"><span>Due today</span><strong>—</strong><small>Today</small></button>
+            <button class="triage-card triage-soon" type="button" data-deadline="soon" aria-pressed="false" aria-controls="rows"><span>Due soon</span><strong>—</strong><small>1–7 days</small></button>
+            <button class="triage-card triage-scheduled" type="button" data-deadline="scheduled" aria-pressed="false" aria-controls="rows"><span>Scheduled</span><strong>—</strong><small>8+ days</small></button>
+            <button class="triage-card triage-complete" type="button" data-deadline="complete" aria-pressed="false" aria-controls="rows"><span>Complete</span><strong>—</strong><small>Executed</small></button>
           </div>
         </section>
         <div class="filters">

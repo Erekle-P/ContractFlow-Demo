@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import { seed, dayAt, risk, deadlineInfo, triageCounts, filterRecords, summary, createRecord, advance, canEdit, editMetadata, readStoredRecords, loadRecords, storeRecords, STORAGE_KEY, isDate } from './model.js';
 const now=new Date(2026,11,30,12);
 test('seed has five fictional agreements with relative dates',()=>{const rows=seed(now);assert.equal(rows.length,5);assert.equal(rows[0].due,'2026-12-28');assert.equal(dayAt(3,now),'2027-01-02');assert.ok(rows.every(r=>r.party.startsWith('Fictional ')));});
@@ -100,4 +101,12 @@ test('priority sort puts completed agreements last, date sort is chronological a
   assert.equal(input[0].id,'DEMO-005');
   const tied=[{...input.at(-1),id:'DEMO-009'},{...input.at(-1),id:'DEMO-006'}];
   assert.deepEqual(filterRecords(tied,{},now).map(r=>r.id),['DEMO-006','DEMO-009']);
+});
+
+// Cache-bust the static module graph with the same release version.
+test('static release assets use a consistent version',()=>{
+  const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
+  const app=readFileSync(new URL('./app.js',import.meta.url),'utf8');
+  const versions=[...`${html}\n${app}`.matchAll(/\.\/(?:styles\.css|app\.js|model\.js)\?v=([^"']+)/g)].map(match=>match[1]);
+  assert.equal(versions.length,3); assert.equal(new Set(versions).size,1);
 });
