@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { seed, dayAt, risk, filterRecords, summary, createRecord, advance, loadRecords, storeRecords, STORAGE_KEY, isDate } from './model.js';
+import { seed, dayAt, risk, filterRecords, summary, createRecord, advance, canEdit, editMetadata, readStoredRecords, loadRecords, storeRecords, STORAGE_KEY, isDate } from './model.js';
 const now=new Date(2026,11,30,12);
 test('seed has five fictional agreements with relative dates',()=>{const rows=seed(now);assert.equal(rows.length,5);assert.equal(rows[0].due,'2026-12-28');assert.equal(dayAt(3,now),'2027-01-02');assert.ok(rows.every(r=>r.party.startsWith('Fictional ')));});
 test('deadline classification excludes executed and includes today and seven-day boundary',()=>{const rows=seed(now);assert.equal(risk(rows[0],now),'overdue');assert.equal(risk({...rows[0],due:dayAt(0,now)},now),'soon');assert.equal(risk(rows[2],now),'soon');assert.equal(risk({...rows[3],due:dayAt(-1,now)},now),'complete');});
@@ -11,3 +11,57 @@ test('forward-only stage changes preserve history and terminal state',()=>{const
 function storage(){const map=new Map;return {getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};}
 test('storage reload and reset retain records safely',()=>{const s=storage(),rows=seed(now);const changed=[...rows,createRecord(rows,{title:'Fictional Addendum',party:'Fictional Test Co.',due:dayAt(2,now)},now)];assert.equal(storeRecords(s,changed),true);assert.deepEqual(loadRecords(s,now),changed);storeRecords(s,rows);assert.deepEqual(loadRecords(s,now),rows);});
 test('corrupt, duplicate and blocked browser storage fall back to seed',()=>{const s=storage();s.setItem(STORAGE_KEY,'not json');assert.deepEqual(loadRecords(s,now),seed(now));s.setItem(STORAGE_KEY,JSON.stringify([seed(now)[0],seed(now)[0]]));assert.deepEqual(loadRecords(s,now),seed(now));assert.deepEqual(loadRecords(undefined,now),seed(now));assert.equal(storeRecords(undefined,seed(now)),false);});
+
+test('draft and review edits record exact before and after fields and increment revision',()=>{
+  const r=seed(now)[1], edited=editMetadata(r,{title:' Revised engagement ',party:'Fictional New Company',due:'2027-01-05'},r.revision,now);
+  assert.equal(r.title,'Consulting engagement');assert.equal(r.revision,1);assert.equal(edited.revision,2);
+  assert.equal(edited.stage,r.stage);assert.equal(edited.id,r.id);assert.equal(edited.history.length,r.history.length+1);
+  assert.deepEqual(edited.history.at(-1),{label:'Edited mock metadata',date:'2026-12-30',changes:[
+    {field:'Agreement title',from:'Consulting engagement',to:'Revised engagement'},
+    {field:'Fictional counterparty',from:'Fictional Blue Harbor Co.',to:'Fictional New Company'},
+    {field:'Due date',from:'2027-01-02',to:'2027-01-05'}
+  ]});
+  const review=advance(edited,now);
+  assert.equal(review.revision,3);assert.equal(canEdit(review),true);
+  const changed=editMetadata(review,{title:review.title,party:review.party,due:'2027-01-06'},review.revision,now);
+  assert.equal(changed.revision,4);assert.equal(changed.history.at(-1).changes.length,1);
+});
+test('whitespace-only no-op preserves identity, history, revision; invalid edits do not mutate original',()=>{
+  const r=seed(now)[1];
+  assert.equal(editMetadata(r,{title:' '+r.title+' ',party:r.party,due:r.due},r.revision,now),r);
+  assert.throws(()=>editMetadata(r,{title:' ',party:r.party,due:r.due},r.revision,now),/fictional title/);
+  assert.throws(()=>editMetadata(r,{title:r.title,party:r.party,due:'2027-02-31'},r.revision,now),/valid date/);
+  assert.throws(()=>editMetadata(r,{title:r.title,party:'x'.repeat(61),due:r.due},r.revision,now),/fictional title/);
+  assert.equal(r.revision,1);assert.equal(r.history.length,1);
+});
+test('sequential stale editor cannot overwrite a newer metadata edit or stage advance',()=>{
+  const r=seed(now)[1], updated=editMetadata(r,{title:'New title',party:r.party,due:r.due},1,now);
+  assert.throws(()=>editMetadata(updated,{title:'Stale draft',party:r.party,due:r.due},1,now),/changed since/);
+  const review=advance(updated,now);
+  assert.throws(()=>editMetadata(review,{title:'Stale draft',party:r.party,due:r.due},2,now),/changed since/);
+  assert.equal(review.title,'New title');assert.equal(review.revision,3);
+  assert.throws(()=>editMetadata(undefined,{title:'Stale draft',party:r.party,due:r.due},1,now),/changed since/);
+});
+test('approved and executed records are read-only even with current revision',()=>{
+  for(const r of seed(now).filter(r=>['Approved','Executed'].includes(r.stage))){
+    assert.equal(canEdit(r),false);
+    assert.throws(()=>editMetadata(r,{title:'Not allowed',party:r.party,due:r.due},r.revision,now),/only in Draft or Review/);
+  }
+});
+test('edited revision, field change history and calculated deadline risk survive simulated reload',()=>{
+  const s=storage(),rows=seed(now),r=rows[1];
+  const edited=editMetadata(r,{title:r.title,party:r.party,due:'2026-12-29'},r.revision,now);
+  assert.equal(storeRecords(s,rows.map(item=>item.id===r.id?edited:item)),true);
+  const reloaded=loadRecords(s,now).find(item=>item.id===r.id);
+  assert.deepEqual(reloaded,edited);assert.equal(risk(reloaded,now),'overdue');
+});
+test('legacy local records migrate without losing prior activity; invalid revision or malformed change history falls back',()=>{
+  const s=storage(),rows=seed(now).map(({revision,...r})=>r);
+  s.setItem(STORAGE_KEY,JSON.stringify(rows));
+  const upgraded=readStoredRecords(s);
+  assert.equal(upgraded[0].revision,1);assert.deepEqual(upgraded[0].history,rows[0].history);
+  s.setItem(STORAGE_KEY,JSON.stringify([{...rows[0],revision:-1}]));
+  assert.equal(readStoredRecords(s),null);
+  s.setItem(STORAGE_KEY,JSON.stringify([{...rows[0],revision:1,history:[{date:'2026-12-30',label:'bad',changes:[{field:'unknown',from:'a',to:'b'}]}]}]));
+  assert.equal(readStoredRecords(s),null);
+});

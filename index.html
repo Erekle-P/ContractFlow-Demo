@@ -51,6 +51,19 @@
       <div class="dialog-actions"><button class="secondary" type="button" id="cancel">Cancel</button><button class="primary" type="submit">Create mock contract</button></div>
     </form>
   </dialog>
+  <dialog id="editor" aria-labelledby="editor-title" aria-describedby="editor-description">
+    <form id="editor-form">
+      <h2 id="editor-title">Edit mock contract</h2>
+      <p class="muted" id="editor-description">Change fictional metadata only. Each saved change records its previous and new values in the mock history.</p>
+      <p class="editor-revision" id="editor-revision"></p>
+      <label>Agreement title<input required name="title" maxlength="80"></label>
+      <label>Fictional counterparty<input required name="party" maxlength="60"></label>
+      <label>Due date<input required type="date" name="due"></label>
+      <p class="validation" role="alert" id="editor-validation"></p>
+      <button class="secondary" type="button" id="reload-editor" hidden>Discard draft and reload latest</button>
+      <div class="dialog-actions"><button class="secondary" type="button" id="cancel-editor">Cancel</button><button class="primary" type="submit" id="save-editor">Save changes</button></div>
+    </form>
+  </dialog>
   <p class="sr-only" role="status" aria-live="polite" id="status"></p>
 </body>
 </html>

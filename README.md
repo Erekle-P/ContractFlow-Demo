@@ -7,6 +7,8 @@ A sanitized, AI-assisted interactive demonstration of a legal operations dashboa
 - Search the queue by agreement title, fictional counterparty or example record ID.
 - Filter by lifecycle stage or deadline risk; the queue sorts by deadline.
 - Create a fictional contract, select it, and advance it from Draft → Review → Approved → Executed.
+- Edit a Draft or Review contract's fictional title, counterparty or due date. Each actual edit increments the mock revision and records field-level before/after values in the activity history. Approved and Executed contracts are read-only.
+- Try an illustrative stale-edit guard: open this exact demo address in two tabs in the same browser profile, select the same Draft or Review record in both, and open its edit form. Save an edit in tab A, then return to tab B. Its stale draft must be reloaded (or canceled) rather than silently replacing tab A's newer values.
 - Inspect the simulated activity history. Reload to see local browser persistence.
 - Reset the simulation to restore its five fictional fixtures.
 
@@ -32,4 +34,8 @@ node --test model.test.mjs
 
 ## Architecture and limits
 
-`index.html` defines the semantic dashboard and intake dialog; `styles.css` adapts layout to mobile; `app.js` renders safe text nodes, handles interactions and stores data locally; `model.js` holds deliberately simplified deterministic fixtures, query filters and mock transitions. All dates and workflow events are simulation examples. The demo doesn't process documents, authenticate users, authorize role-specific actions, perform concurrent database transactions, or connect to the full private implementation. There are no third-party dependencies or copied private code. This AI-assisted portfolio demo is offered for inspection and personal learning.
+`index.html` defines the semantic dashboard, intake and edit dialogs; `styles.css` adapts layout to mobile; `app.js` renders safe text nodes, handles interactions and stores data locally; `model.js` holds deliberately simplified deterministic fixtures, query filters, mock transitions, revision checks and change history. The cross-tab guard compares browser-local snapshots and is best-effort only; localStorage has no atomic compare-and-swap, and simultaneous writes may race. It is not real multi-user concurrency control or an immutable audit log. Older demo records are upgraded in place without deleting their history. All dates and workflow events are simulation examples. The demo doesn't process documents, authenticate users, authorize role-specific actions, perform concurrent database transactions, or connect to the full private implementation. There are no third-party dependencies or copied private code. This AI-assisted portfolio demo is offered for inspection and personal learning.
+
+## Learning exercise
+
+Why is a revision guard useful? Try two tabs as described above; compare the stale draft, accepted changes and resulting event history. Explain how a real backend transaction would need to check a stored version atomically before writing.
