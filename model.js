@@ -23,17 +23,30 @@ export function isDate(s) {
   const d=new Date(s+'T00:00:00Z');
   return Number.isFinite(d.getTime()) && d.toISOString().slice(0,10) === s;
 }
-export function risk(record, today = new Date()) {
-  if (record.stage === 'Executed') return 'complete';
-  if (record.due < dayAt(0,today)) return 'overdue';
-  if (record.due <= dayAt(7,today)) return 'soon';
-  return 'scheduled';
+// Relative calendar days, not elapsed 24-hour periods. Convert date-only strings
+// to UTC midnight after obtaining today's local date to avoid DST drift.
+export const DEADLINES = Object.freeze(['overdue','today','soon','scheduled','complete']);
+export function deadlineInfo(record, today = new Date()) {
+  if (record.stage === 'Executed') return {bucket:'complete', days:null, label:'Complete'};
+  const days=(Date.parse(record.due+'T00:00:00Z')-Date.parse(dayAt(0,today)+'T00:00:00Z'))/86400000;
+  if (days<0) return {bucket:'overdue',days,label:Math.abs(days)+' day'+(days===-1?'':'s')+' overdue'};
+  if (days===0) return {bucket:'today',days,label:'Due today'};
+  return {bucket:days<=7?'soon':'scheduled',days,label:'In '+days+' day'+(days===1?'':'s')};
 }
-export function filterRecords(records, {query='',stage='',deadline=''} = {}, today = new Date()) {
+export function risk(record, today = new Date()) {
+  return deadlineInfo(record,today).bucket;
+}
+export function triageCounts(records, today = new Date()) {
+  const counts=Object.fromEntries(DEADLINES.map(bucket=>[bucket,0]));
+  for (const record of records) counts[risk(record,today)]++;
+  return counts;
+}
+export function filterRecords(records, {query='',stage='',deadline='',sort='priority'} = {}, today = new Date()) {
   const term=query.trim().toLocaleLowerCase();
   return records.filter(r => (!term || [r.title,r.party,r.id].some(s=>s.toLocaleLowerCase().includes(term))) &&
     (!stage || r.stage === stage) && (!deadline || risk(r,today) === deadline))
-    .sort((a,b) => a.due.localeCompare(b.due) || a.id.localeCompare(b.id));
+    .sort((a,b) => (sort==='priority' ? DEADLINES.indexOf(risk(a,today))-DEADLINES.indexOf(risk(b,today)) : 0) ||
+      a.due.localeCompare(b.due) || a.id.localeCompare(b.id));
 }
 export function summary(records, today = new Date()) {
   return {total:records.length,review:records.filter(r=>r.stage==='Review').length,overdue:records.filter(r=>risk(r,today)==='overdue').length,complete:records.filter(r=>r.stage==='Executed').length};

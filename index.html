@@ -24,14 +24,29 @@
     <div class="metrics" aria-label="Contract summary" id="metrics"></div>
     <div class="workspace">
       <section class="panel queue" aria-labelledby="queue-title">
-        <div class="section-head"><div><h2 id="queue-title">Contract queue</h2><p class="muted" id="count"></p></div><button class="secondary" type="button" id="reset">Reset demo</button></div>
+        <div class="section-head"><div><h2 id="queue-title">Contract queue</h2><p class="muted" id="count" role="status" aria-live="polite" aria-atomic="true"></p></div><button class="secondary" type="button" id="reset">Reset demo</button></div>
+        <section class="triage" aria-labelledby="triage-title">
+          <div class="triage-head">
+            <h3 id="triage-title">Deadline triage</h3>
+            <span class="muted" id="triage-date"></span>
+          </div>
+          <p class="muted triage-help" id="triage-help">Choose a bucket to filter the queue. Counts include all fictional agreements; dates use your browser's local calendar.</p>
+          <div class="triage-grid" role="group" aria-labelledby="triage-title" aria-describedby="triage-help">
+            <button class="triage-card triage-overdue" type="button" data-deadline="overdue" aria-pressed="false" aria-controls="rows"><span>Overdue</span><strong>0</strong><small>Past due</small></button>
+            <button class="triage-card triage-today" type="button" data-deadline="today" aria-pressed="false" aria-controls="rows"><span>Due today</span><strong>0</strong><small>Today</small></button>
+            <button class="triage-card triage-soon" type="button" data-deadline="soon" aria-pressed="false" aria-controls="rows"><span>Due soon</span><strong>0</strong><small>1–7 days</small></button>
+            <button class="triage-card triage-scheduled" type="button" data-deadline="scheduled" aria-pressed="false" aria-controls="rows"><span>Scheduled</span><strong>0</strong><small>8+ days</small></button>
+            <button class="triage-card triage-complete" type="button" data-deadline="complete" aria-pressed="false" aria-controls="rows"><span>Complete</span><strong>0</strong><small>Executed</small></button>
+          </div>
+        </section>
         <div class="filters">
           <label>Search<input id="query" type="search" placeholder="Title or counterparty"></label>
           <label>Stage<select id="stage-filter"><option value="">All stages</option><option>Draft</option><option>Review</option><option>Approved</option><option>Executed</option></select></label>
-          <label>Deadline<select id="deadline-filter"><option value="">All deadlines</option><option value="overdue">Overdue</option><option value="soon">Within 7 days</option></select></label>
+          <label>Deadline<select id="deadline-filter"><option value="">All deadlines</option><option value="overdue">Overdue</option><option value="today">Due today</option><option value="soon">1–7 days</option><option value="scheduled">8+ days</option><option value="complete">Complete</option></select></label>
+          <label>Sort<select id="sort"><option value="priority">Priority first</option><option value="date">Earliest date</option></select></label>
         </div>
         <div class="table-wrap">
-          <table><caption class="sr-only">Fictional contract queue, ordered by deadline</caption>
+          <table><caption class="sr-only">Fictional contract queue</caption>
           <thead><tr><th scope="col">Agreement</th><th scope="col">Stage</th><th scope="col">Due</th></tr></thead>
           <tbody id="rows"></tbody></table>
         </div>

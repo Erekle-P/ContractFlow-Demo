@@ -4,3 +4,16 @@
 @media(max-width:560px){main{padding:20px 14px}.topbar{padding:13px 14px;flex-wrap:wrap}.intro,.notice{align-items:flex-start;flex-direction:column;gap:10px}.intro>.primary{width:100%}.panel{padding:14px}.metric{padding:12px}.metric strong{font-size:28px}.metrics{gap:8px}.filters{grid-template-columns:1fr 1fr}.filters label:first-child{grid-column:1/-1}.section-head{flex-wrap:wrap}th,td{padding:10px 5px}.tag{font-size:10px;padding:4px 6px}.dialog-actions{flex-wrap:wrap}.brand{font-size:17px}}
 .record-revision,.editor-revision{font-size:12px;color:var(--muted);margin:8px 0}.dates+.secondary{margin-top:12px}.change-list{margin:8px 0 0;padding:10px;background:#f5f7fb;border:1px solid var(--edge);border-radius:6px;font-weight:400;overflow-wrap:anywhere}.change-list dt{font-size:11px;font-weight:700;color:#38465c}.change-list dd{margin:2px 0 8px;display:grid;gap:2px;font-size:12px}.change-list dd:last-child{margin-bottom:0}.change-before{color:#7b4450}.change-after{color:#155e58}
 #reload-editor{font-size:12px;white-space:normal}
+
+/* Deadline triage is a text-first set of native filter buttons. */
+.triage{margin-top:18px;padding:14px;border:1px solid var(--edge);border-radius:10px;background:#f8fafc}
+.triage-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:5px}
+.triage-head h3{margin:0;font-size:15px}.triage-head .muted,.triage-help{font-size:11px}
+.triage-help{margin:5px 0 10px}.triage-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.triage-card{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:9px 7px;min-width:0;text-align:left;background:white;border:1px solid #c8d4df;border-radius:7px;color:var(--text)}
+.triage-card span{font-size:11px;font-weight:700}.triage-card strong{font-size:23px;line-height:1.2}.triage-card small{font-size:10px;color:var(--muted)}
+.triage-card:hover{background:#edf2f8}.triage-card[aria-pressed="true"]{border:2px solid var(--accent);padding:8px 6px;background:#e7f5ef}
+.triage-overdue strong{color:#a12727}.triage-today strong,.risk-today{color:#854016!important}.triage-soon strong{color:#8e5b16}.triage-complete strong{color:#246242}
+.filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:1180px){.filters{grid-template-columns:1.3fr 1fr 1fr 1fr}}
+@media(max-width:560px){.triage-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.triage-card:last-child{grid-column:1/-1}.triage-card{min-height:70px}}

@@ -1,4 +1,4 @@
-import { STAGES, dayAt, seed, risk, filterRecords, summary, createRecord, advance, canEdit, editMetadata, readStoredRecords, loadRecords, storeRecords, STORAGE_KEY } from './model.js';
+import { STAGES, dayAt, seed, deadlineInfo, triageCounts, filterRecords, summary, createRecord, advance, canEdit, editMetadata, readStoredRecords, loadRecords, storeRecords, STORAGE_KEY } from './model.js';
 const $=id=>document.getElementById(id);
 function el(tag, text, className) {
   const node=document.createElement(tag);
@@ -19,14 +19,22 @@ const unchanged=(record,snapshot)=>!!record && JSON.stringify(record)===JSON.str
 const focusDetail=()=>{const title=$('detail-title');title?.setAttribute('tabindex','-1');title?.focus();};
 const clearFilters=()=>{for (const id of ['query','stage-filter','deadline-filter']) $(id).value='';};
 const shortDate=s=>new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}).format(new Date(s+'T00:00:00Z'));
-const riskLabel={overdue:'Overdue',soon:'Due soon',scheduled:'Scheduled',complete:'Complete'};
 function stageTag(stage) {return el('span',stage,'tag tag-'+stage.toLowerCase());}
 function render() {
-  const visible=filterRecords(records,{query:$('query').value,stage:$('stage-filter').value,deadline:$('deadline-filter').value});
+  const today=new Date();
+  const sort=$('sort').value;
+  const deadline=$('deadline-filter').value;
+  const visible=filterRecords(records,{query:$('query').value,stage:$('stage-filter').value,deadline,sort},today);
+  const counts=triageCounts(records,today);
+  $('triage-date').textContent='As of '+shortDate(dayAt(0,today));
+  for(const button of document.querySelectorAll('[data-deadline]')){
+    button.querySelector('strong').textContent=counts[button.dataset.deadline];
+    button.setAttribute('aria-pressed',String(deadline===button.dataset.deadline));
+  }
   if (!visible.some(r=>r.id===selected)) selected=visible[0]?.id;
-  $('count').textContent=visible.length+' of '+records.length+' agreements · earliest deadline first';
+  $('count').textContent=visible.length+' of '+records.length+' agreements · '+(sort==='priority'?'priority first':'earliest date first');
   $('metrics').replaceChildren();
-  const sums=summary(records);
+  const sums=summary(records,today);
   for (const [label,key,note] of [['Total contracts','total','In demo workspace'],['In review','review','Awaiting approval'],['Overdue','overdue','Attention needed'],['Executed','complete','Completed workflow']]) {
     const card=el('article',undefined,'metric metric-'+key);
     card.append(el('span',label,'metric-label'),el('strong',sums[key]),el('small',note));
@@ -45,12 +53,13 @@ function render() {
     button.addEventListener('click',()=>{selected=r.id;render();document.querySelector('[data-record="'+r.id+'"]')?.focus();});
     title.append(button,el('small',r.party));
     const stage=el('td');stage.append(stageTag(r.stage));
-    const due=el('td',shortDate(r.due)); due.append(el('small',riskLabel[risk(r)],'risk risk-'+risk(r)));
+    const deadline=deadlineInfo(r,today);
+    const due=el('td',shortDate(r.due)); due.append(el('small',deadline.label,'risk risk-'+deadline.bucket));
     row.append(title,stage,due);$('rows').append(row);
   }
-  renderDetail(records.find(r=>r.id===selected));
+  renderDetail(records.find(r=>r.id===selected),today);
 }
-function renderDetail(r) {
+function renderDetail(r,today) {
   const pane=$('detail');pane.replaceChildren();
   const eyebrow=el('p',r?r.id:'DETAILS','eyebrow');
   const title=el('h2',r?r.title:'Select an agreement');title.id='detail-title';
@@ -58,7 +67,8 @@ function renderDetail(r) {
   if (!r) {pane.append(el('p','Choose a record from the queue.','muted'));return;}
   pane.append(el('p',r.party,'muted'),stageTag(r.stage),el('p','Mock revision '+r.revision,'record-revision'));
   const dates=el('div',undefined,'dates');
-  dates.append(el('span','Due date','muted'),el('strong',shortDate(r.due)),el('span',riskLabel[risk(r)],'risk risk-'+risk(r)));
+  const deadline=deadlineInfo(r,today);
+  dates.append(el('span','Due date','muted'),el('strong',shortDate(r.due)),el('span',deadline.label,'risk risk-'+deadline.bucket));
   const editButton=el('button','Edit mock metadata','secondary full');
   editButton.id='edit';editButton.type='button';editButton.disabled=!canEdit(r);
   if(canEdit(r))editButton.addEventListener('click',()=>openEditor(r.id));
@@ -151,7 +161,14 @@ window.addEventListener('storage',event=>{
   }
   announce('Mock workspace changed in another tab.');
 });
-for (const id of ['query','stage-filter','deadline-filter']) $(id).addEventListener(id==='query'?'input':'change',render);
+for (const id of ['query','stage-filter','deadline-filter','sort']) $(id).addEventListener(id==='query'?'input':'change',render);
+for (const button of document.querySelectorAll('[data-deadline]')) {
+  button.addEventListener('click',()=>{
+    const select=$('deadline-filter');
+    select.value=select.value===button.dataset.deadline?'':button.dataset.deadline;
+    render();
+  });
+}
 $('new-button').addEventListener('click',()=>{
   const form=$('intake-form');form.reset();form.elements.due.value=dayAt(7);$('validation').textContent='';$('intake').showModal();form.elements.title.focus();
 });
@@ -168,7 +185,7 @@ $('intake-form').addEventListener('submit',event=>{
 });
 $('reset').addEventListener('click',()=>{
   records=seed();selected=records[0].id;
-  clearFilters();
+  clearFilters();$('sort').value='priority';
   const saved=persist();render();announce('Fictional demo restored'+(saved?'.':'. Browser storage unavailable.'));
 });
 if (!readStoredRecords(storage)) persist();

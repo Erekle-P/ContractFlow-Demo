@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { seed, dayAt, risk, filterRecords, summary, createRecord, advance, canEdit, editMetadata, readStoredRecords, loadRecords, storeRecords, STORAGE_KEY, isDate } from './model.js';
+import { seed, dayAt, risk, deadlineInfo, triageCounts, filterRecords, summary, createRecord, advance, canEdit, editMetadata, readStoredRecords, loadRecords, storeRecords, STORAGE_KEY, isDate } from './model.js';
 const now=new Date(2026,11,30,12);
 test('seed has five fictional agreements with relative dates',()=>{const rows=seed(now);assert.equal(rows.length,5);assert.equal(rows[0].due,'2026-12-28');assert.equal(dayAt(3,now),'2027-01-02');assert.ok(rows.every(r=>r.party.startsWith('Fictional ')));});
-test('deadline classification excludes executed and includes today and seven-day boundary',()=>{const rows=seed(now);assert.equal(risk(rows[0],now),'overdue');assert.equal(risk({...rows[0],due:dayAt(0,now)},now),'soon');assert.equal(risk(rows[2],now),'soon');assert.equal(risk({...rows[3],due:dayAt(-1,now)},now),'complete');});
-test('compound filters are case-insensitive and preserve original order',()=>{const rows=seed(now).reverse();assert.deepEqual(filterRecords(rows,{query:'  CLOUD ',stage:'Review',deadline:'overdue'},now).map(r=>r.id),['DEMO-001']);assert.equal(filterRecords(rows,{stage:'Draft',deadline:'overdue'},now).length,0);assert.deepEqual(filterRecords(rows,{},now).map(r=>r.id),['DEMO-001','DEMO-002','DEMO-003','DEMO-004','DEMO-005']);assert.equal(rows[0].id,'DEMO-005');});
+test('deadline classification excludes executed and includes today and seven-day boundary',()=>{const rows=seed(now);assert.equal(risk(rows[0],now),'overdue');assert.equal(risk({...rows[0],due:dayAt(0,now)},now),'today');assert.equal(risk(rows[2],now),'soon');assert.equal(risk({...rows[3],due:dayAt(-1,now)},now),'complete');});
+test('compound filters are case-insensitive and preserve original order',()=>{const rows=seed(now).reverse();assert.deepEqual(filterRecords(rows,{query:'  CLOUD ',stage:'Review',deadline:'overdue'},now).map(r=>r.id),['DEMO-001']);assert.equal(filterRecords(rows,{stage:'Draft',deadline:'overdue'},now).length,0);assert.deepEqual(filterRecords(rows,{},now).map(r=>r.id),['DEMO-001','DEMO-002','DEMO-003','DEMO-005','DEMO-004']);assert.equal(rows[0].id,'DEMO-005');});
 test('summary matches queue',()=>assert.deepEqual(summary(seed(now),now),{total:5,review:2,overdue:1,complete:1}));
 test('mock intake validates blank, invalid date and long titles, trims valid input',()=>{const rows=seed(now);assert.throws(()=>createRecord(rows,{title:' ',party:'Fiction',due:'2027-01-01'},now));assert.throws(()=>createRecord(rows,{title:'a'.repeat(81),party:'Fiction',due:'2027-01-01'},now));assert.throws(()=>createRecord(rows,{title:'Test',party:'Fiction',due:'2027-02-31'},now));assert.equal(isDate('2028-02-29'),true);const r=createRecord(rows,{title:' Example ',party:' Fictional Client ',due:'2027-01-04'},now);assert.deepEqual([r.id,r.title,r.party,r.stage,r.history.length],['DEMO-006','Example','Fictional Client','Draft',1]);});
 test('forward-only stage changes preserve history and terminal state',()=>{const r=seed(now)[1];const review=advance(r,now),approved=advance(review,now),executed=advance(approved,now);assert.deepEqual([r.stage,review.stage,approved.stage,executed.stage],['Draft','Review','Approved','Executed']);assert.equal(executed.history.length,4);assert.equal(advance(executed,now),executed);});
@@ -64,4 +64,40 @@ test('legacy local records migrate without losing prior activity; invalid revisi
   assert.equal(readStoredRecords(s),null);
   s.setItem(STORAGE_KEY,JSON.stringify([{...rows[0],revision:1,history:[{date:'2026-12-30',label:'bad',changes:[{field:'unknown',from:'a',to:'b'}]}]}]));
   assert.equal(readStoredRecords(s),null);
+});
+
+test('deadline triage assigns exclusive calendar-day buckets, including executed regardless of age',()=>{
+  const r=seed(now)[0];
+  for(const [offset,bucket,label] of [
+    [-2,'overdue','2 days overdue'],[-1,'overdue','1 day overdue'],[0,'today','Due today'],
+    [1,'soon','In 1 day'],[7,'soon','In 7 days'],[8,'scheduled','In 8 days']
+  ]) assert.deepEqual(deadlineInfo({...r,due:dayAt(offset,now)},now),{bucket,days:offset,label});
+  assert.deepEqual(deadlineInfo({...r,stage:'Executed'},now),{bucket:'complete',days:null,label:'Complete'});
+});
+test('triage days remain whole calendar days across DST weekends and year boundary',()=>{
+  const r=seed(now)[0];
+  for(const base of [new Date(2027,2,13,23,45),new Date(2027,10,6,1),now]) {
+    assert.equal(deadlineInfo({...r,due:dayAt(2,base)},base).days,2);
+    assert.equal(deadlineInfo({...r,due:dayAt(-2,base)},base).days,-2);
+  }
+});
+test('triage totals are exhaustive and update after editing or executing',()=>{
+  const rows=seed(now),draft=rows[1],approved=rows[2];
+  assert.deepEqual(triageCounts(rows,now),{overdue:1,today:0,soon:2,scheduled:1,complete:1});
+  const edited=editMetadata(draft,{title:draft.title,party:draft.party,due:dayAt(0,now)},draft.revision,now);
+  const changed=rows.map(r=>r.id===draft.id?edited:r.id===approved.id?advance(r,now):r);
+  const counts=triageCounts(changed,now);
+  assert.deepEqual(counts,{overdue:1,today:1,soon:0,scheduled:1,complete:2});
+  assert.equal(Object.values(counts).reduce((a,b)=>a+b),changed.length);
+});
+test('priority sort puts completed agreements last, date sort is chronological and stable',()=>{
+  const rows=seed(now).reverse(), executed={...rows.find(r=>r.id==='DEMO-004'),due:dayAt(-20,now)};
+  const input=rows.map(r=>r.id===executed.id?executed:r);
+  assert.deepEqual(filterRecords(input,{},now).map(r=>r.id),['DEMO-001','DEMO-002','DEMO-003','DEMO-005','DEMO-004']);
+  assert.deepEqual(filterRecords(input,{sort:'date'},now).map(r=>r.id),['DEMO-004','DEMO-001','DEMO-002','DEMO-003','DEMO-005']);
+  assert.deepEqual(filterRecords(input,{deadline:'complete'},now).map(r=>r.id),['DEMO-004']);
+  assert.deepEqual(filterRecords(input,{deadline:'soon',stage:'Draft',query:'consulting'},now).map(r=>r.id),['DEMO-002']);
+  assert.equal(input[0].id,'DEMO-005');
+  const tied=[{...input.at(-1),id:'DEMO-009'},{...input.at(-1),id:'DEMO-006'}];
+  assert.deepEqual(filterRecords(tied,{},now).map(r=>r.id),['DEMO-006','DEMO-009']);
 });
